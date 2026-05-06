@@ -19,6 +19,72 @@ trait Add<Rhs> {
 mod solution {
     use super::*;
 
+    impl U64Value for Zero {
+        const VALUE: u64 = 0;
+    }
+
+    impl U64Value for One {
+        const VALUE: u64 = 1;
+    }
+
+    impl<Lhs: U64Value, Rhs: U64Value> U64Value for (Lhs, Rhs) {
+        const VALUE: u64 = Lhs::VALUE * 2 + Rhs::VALUE;
+    }
+
+    impl Num for Zero {
+        type Succ = One;
+    }
+
+    impl Num for One {
+        type Succ = (One, Zero);
+    }
+
+    impl<Lhs: Num> Num for (Lhs, Zero) {
+        type Succ = (Lhs, One);
+    }
+
+    impl<Lhs: Num> Num for (Lhs, One) {
+        type Succ = (Lhs::Succ, Zero);
+    }
+
+    impl<N: Num> Add<Zero> for N {
+        type Output = N;
+    }
+
+    impl<N: Num> Add<One> for N {
+        type Output = N::Succ;
+    }
+
+    impl<H1: Add<H2>, H2> Add<(H2, Zero)> for (H1, Zero) {
+        type Output = (<H1 as Add<H2>>::Output, Zero);
+    }
+
+    impl<H1: Add<H2>, H2> Add<(H2, Zero)> for (H1, One) {
+        type Output = (<H1 as Add<H2>>::Output, One);
+    }
+    impl<H1: Add<H2>, H2> Add<(H2, One)> for (H1, Zero) {
+        type Output = (<H1 as Add<H2>>::Output, One);
+    }
+    impl<H1: Add<H2>, H2> Add<(H2, One)> for (H1, One)
+    where
+        <H1 as Add<H2>>::Output: Num,
+    {
+        type Output = (<<H1 as Add<H2>>::Output as Add<One>>::Output, Zero);
+    }
+
+    impl<H1, L1> Add<(H1, L1)> for (One)
+    where
+        (H1, L1): Num,
+    {
+        type Output = <(H1, L1) as Num>::Succ;
+    }
+
+    impl<H1, L1> Add<(H1, L1)> for (Zero)
+    where
+        (H1, L1): Num,
+    {
+        type Output = (H1, L1);
+    }
 }
 
 #[cfg(test)]
@@ -137,6 +203,3 @@ mod tests {
         assert_sum!(Five + Five = Ten);
     }
 }
-
-
-
